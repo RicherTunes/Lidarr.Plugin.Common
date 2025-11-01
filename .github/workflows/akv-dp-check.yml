@@ -34,12 +34,13 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Run DP + AKV wrap test
+      - name: Run DP + AKV wrap test (with runsettings)
         env:
           LP_COMMON_PROTECTOR: dataprotection
           LP_COMMON_AKV_KEY_ID: ${{ secrets.AKV_KEY_ID }}
           LP_COMMON_REQUIRE_AKV: true
         run: |
           dotnet restore
-          dotnet test -c Release --no-build --filter FullyQualifiedName~AkvDataProtectionTests.Wraps_With_AKV_When_Configured
-
+          dotnet test -c Release --no-build \
+            --settings test.runsettings \
+            --filter FullyQualifiedName~AkvDataProtectionTests.Wraps_With_AKV_When_Configured

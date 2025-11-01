@@ -39,6 +39,5 @@ jobs:
       - name: Build with Lidarr TagLib
         run: dotnet build -c Release -p:UseLidarrTaglib=true -m:1
 
-      - name: Test
-        run: dotnet test -c Release --no-build -m:1
-
+      - name: Test (with runsettings)
+        run: dotnet test -c Release --no-build -m:1 --settings test.runsettings
