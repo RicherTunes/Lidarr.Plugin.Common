@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- Lidarr 3.x (minimum for plugin support) requires .NET 8 -->
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
@@ -90,9 +90,10 @@
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="1.1.1" PrivateAssets="All" />
   </ItemGroup>
 
-  <!-- .NET 8.0 package versions -->
-  <ItemGroup>
-    <PackageReference Include="System.Text.Json" Version="8.0.6" />
+  <!-- Keep net8 packages aligned with the older plugins host. The net10 asset
+       needs the matching runtime assembly identities because Lidarr loads plugin
+       dependencies alongside its own framework assemblies. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.1" />
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="8.0.1" />
@@ -101,23 +102,24 @@
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="8.0.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.1" />
     <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="8.0.0" />
-    <!-- v8.0.x to match Lidarr host's System.Security.Cryptography.ProtectedData
-         (ships v8.0.0.0 in /app/bin/). 9.0.x stamps v9.0.0.0 into the merged plugin
-         DLL's AssemblyRef and the runtime can't resolve that against the host's
-         8.0.0 — manifests as "Could not load ... Version=9.0.0.0" during plugin
-         discovery, blocking multi-plugin loading. -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="8.0.25" />
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.Extensions" Version="8.0.25" />
-    <!-- Direct floor over DataProtection's transitive System.Security.Cryptography.Xml
-         (originally 8.0.2 with CVE-2026-33116 / CVE-2026-26171 patched in 8.0.3; the
-         2026-07 advisory wave — e.g. CVE-2026-50527 / CVE-2026-47304, five High GHSAs —
-         flags 8.0.0-8.0.3 and is patched in 8.0.4).
-         Stays on the 8.0.x line for the same host-ALC AssemblyVersion reason as
-         ProtectedData above. Remove once Microsoft.AspNetCore.DataProtection depends
-         on a non-vulnerable version itself (the check-vulnerable-packages.ps1 CI gate
-         will flag regressions). -->
     <PackageReference Include="System.Security.Cryptography.Xml" Version="8.0.4" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.Extensions" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.15" />
   </ItemGroup>
   <!-- CLI Framework Dependencies - Optional for development/testing only -->
   <!-- Production consumers: exclude pre-release dependencies by default -->

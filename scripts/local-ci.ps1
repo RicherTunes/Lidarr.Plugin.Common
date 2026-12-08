@@ -175,6 +175,16 @@ $hostPath       = $Config.HostAssembliesPath
 $commonPath     = $Config.CommonPath
 $dockerVersion  = $Config.LidarrDockerVersion
 $expectedFile   = $Config.ExpectedContentsFile
+$manifestFile   = if ([IO.Path]::IsPathRooted($manifestPath)) { $manifestPath } else { Join-Path (Get-Location) $manifestPath }
+if (-not (Test-Path -LiteralPath $manifestFile)) {
+    throw "Plugin manifest not found: $manifestFile"
+}
+$targetFramework = (Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json).targetFramework
+if ($targetFramework -notmatch '^net(?<major>\d+)\.0$') {
+    throw "Unsupported plugin targetFramework '$targetFramework' in $manifestFile"
+}
+$targetRuntimeMajor = [int]$Matches.major
+$targetHostPath = "net$targetRuntimeMajor.0"
 $solutionFile   = $Config['SolutionFile']
 $buildFlags     = $Config['BuildFlags']
 $testProjects   = $Config['TestProjects']
@@ -269,8 +279,8 @@ if (-not $SkipExtract -or $IncludeSmoke) {
 # Auto-detect host assemblies path if configured path doesn't exist and we're skipping extract
 if ($SkipExtract -and -not (Test-Path -LiteralPath $hostPath)) {
     $alternates = @(
-        'ext/Lidarr-docker/_output/net8.0',
-        'ext/Lidarr/_output/net8.0'
+        "ext/Lidarr-docker/_output/$targetHostPath",
+        "ext/Lidarr/_output/$targetHostPath"
     )
     $found = $false
     foreach ($alt in $alternates) {
@@ -349,7 +359,7 @@ if ($SkipExtract) {
         # Update absolute path after extraction
         $script:hostPathAbsolute = (Resolve-Path -LiteralPath $hostPath).Path
 
-        # .NET 8 guardrail
+        # Host runtime must match the plugin TFM major version.
         $rcPath = Join-Path $hostPath 'Lidarr.runtimeconfig.json'
         if (-not (Test-Path -LiteralPath $rcPath)) {
             throw "Lidarr.runtimeconfig.json not found in extracted assemblies"
@@ -372,10 +382,10 @@ if ($SkipExtract) {
         if (-not $runtimeVersion -and $rtOpts -and $rtOpts.PSObject.Properties['includedFrameworks']) {
             $runtimeVersion = ($rtOpts.includedFrameworks | Where-Object { $_.name -eq 'Microsoft.NETCore.App' }).version
         }
-        if (-not $runtimeVersion -or -not $runtimeVersion.StartsWith('8.')) {
-            throw ".NET 8 guardrail FAILED: runtime version is '$runtimeVersion' (expected 8.x)"
+        if (-not $runtimeVersion -or -not $runtimeVersion.StartsWith("$targetRuntimeMajor.")) {
+            throw ".NET $targetRuntimeMajor guardrail FAILED: runtime version is '$runtimeVersion' (expected $targetRuntimeMajor.x)"
         }
-        $net8Status = "OK"
+        $runtimeStatus = "OK"
 
         # FluentValidation version guardrail
         $fvDll = Join-Path $hostPath 'FluentValidation.dll'
@@ -388,7 +398,7 @@ if ($SkipExtract) {
             }
         }
 
-        ".NET 8: $net8Status ($runtimeVersion) | FV: $fvVersion"
+        ".NET $($targetRuntimeMajor): $runtimeStatus ($runtimeVersion) | FV: $fvVersion"
     }
     if (-not $extractOk) { $SkipTests = $true }
 }
@@ -467,7 +477,7 @@ if (-not $buildOk) {
         $pkgArgs = @{
             Csproj         = $pluginCsproj
             Manifest       = $manifestPath
-            Framework      = 'net8.0'
+            Framework      = $targetFramework
             Configuration  = $Configuration
             ExtraBuildArgs = $script:DotnetNoServerArgs + $script:SerializedMsbuildArgs + $resolvedBuildFlags
         }

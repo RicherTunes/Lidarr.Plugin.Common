@@ -1,5 +1,7 @@
 # Lidarr.Plugin.Common
 
+The shared libraries and TestKit target both `net8.0` and `net10.0`. Plugin builds select the matching target, allowing older .NET 8 hosts and current .NET 10 hosts to use the same source.
+
 Shared utilities, resilience policies, and packaging helpers for Lidarr streaming plugins. `Lidarr.Plugin.Abstractions` stays host-owned; each plugin ships its own copy of `Lidarr.Plugin.Common` inside a private AssemblyLoadContext.
 
 [![NuGet (Common)](https://img.shields.io/nuget/v/Lidarr.Plugin.Common?logo=nuget)](https://www.nuget.org/packages/Lidarr.Plugin.Common)

@@ -265,6 +265,9 @@ public abstract partial class EcosystemParityTestBase : IDisposable
     }
 
     public virtual ComplianceResult PluginJson_TargetFramework_IsNet8()
+        => PluginJson_TargetFramework_IsSupported();
+
+    public virtual ComplianceResult PluginJson_TargetFramework_IsSupported()
     {
         if (!FileExists(PluginJsonRelativePath))
             return ComplianceResult.Failure($"plugin.json not found at {PluginJsonRelativePath}");
@@ -273,8 +276,8 @@ public abstract partial class EcosystemParityTestBase : IDisposable
         if (!json.TryGetProperty("targetFramework", out var tf))
             return ComplianceResult.Failure("plugin.json missing 'targetFramework' field");
 
-        if (tf.GetString() != "net8.0")
-            return ComplianceResult.Failure($"plugin.json targetFramework should be 'net8.0', got '{tf.GetString()}'");
+        if (tf.GetString() is not ("net8.0" or "net10.0"))
+            return ComplianceResult.Failure($"plugin.json targetFramework should be 'net8.0' or 'net10.0', got '{tf.GetString()}'");
 
         return ComplianceResult.Success;
     }
@@ -373,6 +376,9 @@ public abstract partial class EcosystemParityTestBase : IDisposable
     #region manifest.json Tests
 
     public virtual ComplianceResult ManifestJson_TargetFramework_IsNet8()
+        => ManifestJson_TargetFramework_IsSupported();
+
+    public virtual ComplianceResult ManifestJson_TargetFramework_IsSupported()
     {
         var manifestPath = Path.Combine(
             Path.GetDirectoryName(RepoFile(PluginJsonRelativePath))!,
@@ -392,8 +398,8 @@ public abstract partial class EcosystemParityTestBase : IDisposable
             var frameworks = tfs.EnumerateArray().Select(e => e.GetString()).ToList();
             if (frameworks.Contains("net6.0"))
                 errors.Add("manifest.json contains 'net6.0' in targetFrameworks — must be 'net8.0'");
-            if (!frameworks.Contains("net8.0"))
-                errors.Add("manifest.json missing 'net8.0' in targetFrameworks");
+            if (!frameworks.Contains("net8.0") && !frameworks.Contains("net10.0"))
+                errors.Add("manifest.json must include 'net8.0' or 'net10.0' in targetFrameworks");
         }
 
         return new ComplianceResult(errors.Count == 0, errors);
@@ -411,6 +417,9 @@ public abstract partial class EcosystemParityTestBase : IDisposable
     }
 
     public virtual ComplianceResult GlobalJson_SdkVersion_Is8_0_100()
+        => GlobalJson_SdkVersion_IsSupported();
+
+    public virtual ComplianceResult GlobalJson_SdkVersion_IsSupported()
     {
         if (!FileExists("global.json"))
             return ComplianceResult.Failure("global.json not found");
@@ -425,8 +434,8 @@ public abstract partial class EcosystemParityTestBase : IDisposable
 
         if (sdk.TryGetProperty("version", out var version))
         {
-            if (version.GetString() != "8.0.100")
-                errors.Add($"global.json sdk.version should be '8.0.100', got '{version.GetString()}'");
+            if (version.GetString() is not ("8.0.100" or "10.0.100"))
+                errors.Add($"global.json sdk.version should be '8.0.100' or '10.0.100', got '{version.GetString()}'");
         }
         else
         {
@@ -483,7 +492,7 @@ public abstract partial class EcosystemParityTestBase : IDisposable
 
             // plugin.json
             [nameof(PluginJson_HasAllRequiredFields)] = PluginJson_HasAllRequiredFields(),
-            [nameof(PluginJson_TargetFramework_IsNet8)] = PluginJson_TargetFramework_IsNet8(),
+            [nameof(PluginJson_TargetFramework_IsSupported)] = PluginJson_TargetFramework_IsSupported(),
             [nameof(PluginJson_HasCommonVersion)] = PluginJson_HasCommonVersion(),
             [nameof(PluginJson_HasAuthor)] = PluginJson_HasAuthor(),
             [nameof(PluginJson_HasLicense)] = PluginJson_HasLicense(),
@@ -492,11 +501,11 @@ public abstract partial class EcosystemParityTestBase : IDisposable
             [nameof(PluginJson_NoNonStandardFields)] = PluginJson_NoNonStandardFields(),
 
             // manifest.json
-            [nameof(ManifestJson_TargetFramework_IsNet8)] = ManifestJson_TargetFramework_IsNet8(),
+            [nameof(ManifestJson_TargetFramework_IsSupported)] = ManifestJson_TargetFramework_IsSupported(),
 
             // global.json
             [nameof(GlobalJson_Exists)] = GlobalJson_Exists(),
-            [nameof(GlobalJson_SdkVersion_Is8_0_100)] = GlobalJson_SdkVersion_Is8_0_100(),
+            [nameof(GlobalJson_SdkVersion_IsSupported)] = GlobalJson_SdkVersion_IsSupported(),
 
             // Behavior contracts (post-unification invariants — see EcosystemParityTestBase.BehaviorContracts.cs)
             [nameof(Check_UsesCommonFileTokenStore)] = Check_UsesCommonFileTokenStore(),

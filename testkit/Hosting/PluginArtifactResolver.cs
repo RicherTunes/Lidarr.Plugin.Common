@@ -103,6 +103,7 @@ public static class PluginArtifactResolver
     {
         var candidates = new List<string>
         {
+            Path.Combine(repoRoot, "artifacts", "publish", "net10.0", "Release", pluginDllFileName),
             Path.Combine(repoRoot, "artifacts", "publish", "net8.0", "Release", pluginDllFileName),
             Path.Combine(repoRoot, "package", pluginDllFileName),
         };

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Lidarr.Plugin.Common.TestKit</AssemblyName>
@@ -35,14 +35,19 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- M.E.* MUST match the Lidarr host (8.0.x) — bumping these to 9.0 forces
-         consuming plugin tests to also pin 9.0 via CPM transitive pinning, which
-         then puts AssemblyRef=9.0.0.0 into the merged plugin DLL — runtime can't
-         resolve against the host's 8.0.0 and plugin discovery fails in
-         multi-plugin scenarios (see docs/dev-guide/ALC_MULTIPLUGIN_FIX.md table). -->
+    <!-- Keep test harness references aligned with the corresponding host TFM. -->
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.1" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="NSubstitute" Version="5.3.0" />
     <PackageReference Include="Moq" Version="4.20.72" />
     <!-- xunit + SkippableFact: needed by Hosting/LidarrContainerFixture (wave 22a).
@@ -78,10 +83,10 @@
          validation, and require Lidarr.Common.dll so stale empty directories cannot mask it. First
          try the sibling layout (Common standalone build), then walk up two extra levels for the
          submodule-inside-plugin case where the parent plugin repo owns ext/Lidarr-docker/_output. -->
-    <LidarrPath Condition="'$(LidarrPath)' == '' AND Exists('$(MSBuildThisFileDirectory)..\ext\Lidarr-docker\_output\net8.0\Lidarr.Common.dll')">$(MSBuildThisFileDirectory)..\ext\Lidarr-docker\_output\net8.0</LidarrPath>
-    <LidarrPath Condition="'$(LidarrPath)' == '' AND Exists('$(MSBuildThisFileDirectory)..\ext\Lidarr\_output\net8.0\Lidarr.Common.dll')">$(MSBuildThisFileDirectory)..\ext\Lidarr\_output\net8.0</LidarrPath>
-    <LidarrPath Condition="'$(LidarrPath)' == '' AND Exists('$(MSBuildThisFileDirectory)..\..\..\ext\Lidarr-docker\_output\net8.0\Lidarr.Common.dll')">$(MSBuildThisFileDirectory)..\..\..\ext\Lidarr-docker\_output\net8.0</LidarrPath>
-    <LidarrPath Condition="'$(LidarrPath)' == '' AND Exists('$(MSBuildThisFileDirectory)..\..\..\ext\Lidarr\_output\net8.0\Lidarr.Common.dll')">$(MSBuildThisFileDirectory)..\..\..\ext\Lidarr\_output\net8.0</LidarrPath>
+    <LidarrPath Condition="'$(LidarrPath)' == '' AND Exists('$(MSBuildThisFileDirectory)..\ext\Lidarr-docker\_output\$(TargetFramework)\Lidarr.Common.dll')">$(MSBuildThisFileDirectory)..\ext\Lidarr-docker\_output\$(TargetFramework)</LidarrPath>
+    <LidarrPath Condition="'$(LidarrPath)' == '' AND Exists('$(MSBuildThisFileDirectory)..\ext\Lidarr\_output\$(TargetFramework)\Lidarr.Common.dll')">$(MSBuildThisFileDirectory)..\ext\Lidarr\_output\$(TargetFramework)</LidarrPath>
+    <LidarrPath Condition="'$(LidarrPath)' == '' AND Exists('$(MSBuildThisFileDirectory)..\..\..\ext\Lidarr-docker\_output\$(TargetFramework)\Lidarr.Common.dll')">$(MSBuildThisFileDirectory)..\..\..\ext\Lidarr-docker\_output\$(TargetFramework)</LidarrPath>
+    <LidarrPath Condition="'$(LidarrPath)' == '' AND Exists('$(MSBuildThisFileDirectory)..\..\..\ext\Lidarr\_output\$(TargetFramework)\Lidarr.Common.dll')">$(MSBuildThisFileDirectory)..\..\..\ext\Lidarr\_output\$(TargetFramework)</LidarrPath>
   </PropertyGroup>
   <ItemGroup Condition="'$(LidarrPath)' != '' AND Exists('$(LidarrPath)\Lidarr.Common.dll')">
     <Reference Include="Lidarr.Common">
